@@ -1,0 +1,18 @@
+# 依存パッケージ・ビルド結果
+node_modules/
+dist/
+out/
+build/
+.venv/
+__pycache__/
+
+# 秘密情報 (API キーなど) は登録しない
+.env
+.env.*
+
+# ログ・OS や Office の一時ファイル
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
