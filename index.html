@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>研究ダッシュボード</title>
+<meta name="claude:search" content="iPad向けの研究進捗ダッシュボード。実験ログ(EXP-ID付き)、論文まとめ、課題・アイデア、ノート/PDFの情報をIDで相互リンクして管理し、テーマ別進捗や週間・月間の活動を可視化する。README.mdとJSONの書き出し、Gitの履歴表示と、Working Copyアプリへのファイル送信・コミット・プッシュに対応。研究ノート管理ツールや実験ログ管理に近い。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f4;--cd:#fff;--tx:#1b2631;--mu:#66727f;--bd:#d9dfe5;--ac:#0e7a72;--as:#dff2ef;--ok:#2d8a57;--wn:#c47a12;--er:#c8435a;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11171c;--cd:#1a2229;--tx:#e6ecf1;--mu:#8e9ba7;--bd:#2c3841;--ac:#4cc4b8;--as:#17332f;--ok:#5cc98a;--wn:#e0a24a;--er:#ee7b8f}}
+:root[data-theme="dark"]{--bg:#11171c;--cd:#1a2229;--tx:#e6ecf1;--mu:#8e9ba7;--bd:#2c3841;--ac:#4cc4b8;--as:#17332f;--ok:#5cc98a;--wn:#e0a24a;--er:#ee7b8f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+#app{display:grid;grid-template-columns:200px 1fr;height:100%}
+nav{background:var(--cd);border-right:1px solid var(--bd);padding:14px 8px;overflow:auto}
+nav b{display:block;padding:4px 12px 14px;font-size:15px;letter-spacing:.02em}
+nav button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;background:none;color:var(--tx);border-radius:10px;font:inherit;min-height:44px}
+nav button.on{background:var(--as);color:var(--ac);font-weight:700}
+main{overflow:auto;padding:20px 22px 40px;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--bd);padding:6px}nav b{display:none}nav button{white-space:nowrap;width:auto}main{padding:14px}}
+h2{margin:0 0 14px;font-size:21px}
+h3{margin:24px 0 8px;font-size:15px;color:var(--mu);font-weight:600}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.c .n{font-size:30px;font-weight:700;line-height:1.1;color:var(--ac)}
+.pn{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);color:var(--tx);min-height:44px}
+textarea{resize:vertical}
+label{display:block;margin-bottom:12px;font-size:14px;color:var(--mu)}
+label>*{margin-top:4px;color:var(--tx)}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--bd);background:var(--cd);color:var(--tx);cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600;white-space:nowrap}
+button.dg{color:var(--er);border-color:var(--er)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:12px;align-items:flex-start;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.row .rm{flex:1;min-width:0}.row .sub{color:var(--mu);font-size:13px}
+.id{font:600 12px ui-monospace,Menlo,monospace;color:var(--ac);background:var(--as);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.chip{min-height:30px;padding:0 9px;margin:4px 4px 0 0;font:600 12px ui-monospace,Menlo,monospace;color:var(--ac);background:var(--as);border:0;border-radius:6px}
+.bg{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);white-space:nowrap}
+.bg.ok{color:var(--ok);border-color:var(--ok)}.bg.er{color:var(--er);border-color:var(--er)}
+.pb{height:9px;border-radius:5px;background:var(--bd);overflow:hidden;margin:6px 0}.pb i{display:block;height:100%;background:var(--ac)}
+.ch{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:6px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--mu)}
+.stk{width:100%;display:flex;flex-direction:column;border-radius:5px 5px 0 0;overflow:hidden;min-height:2px;background:var(--bd)}
+.stk i{display:block}
+.tb{display:flex;gap:6px;margin-bottom:6px}.tb button{min-height:36px;padding:4px 12px}.tb .on{background:var(--as);color:var(--ac);border-color:var(--ac)}
+.ms{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.ms input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none}
+.ms .x{min-height:36px;padding:0 10px;border:0;color:var(--mu)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+#sheet{position:fixed;inset:0;z-index:20}
+#sheet .bd{position:absolute;inset:0;background:rgba(10,20,28,.5)}
+.sh{position:absolute;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.shh,.shf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:var(--cd);border-bottom:1px solid var(--bd)}
+.shf{border-top:1px solid var(--bd);border-bottom:0;justify-content:flex-start}
+.shb{flex:1;overflow:auto;padding:16px}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-size:14px}
+:root{--bg:#f3f1ee;--cd:#fffdfb;--tx:#2a2f36;--mu:#767b83;--bd:#e7e2db;--ac:#2a8077;--as:#e2f0ed;--ok:#3d8f62;--wn:#c98a2b;--er:#c9566b}
+body{font-family:"Hiragino Maru Gothic ProN","ヒラギノ丸ゴ ProN","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.75}
+nav{padding:20px 12px;border-right:0;box-shadow:2px 0 18px rgba(70,55,40,.06)}
+nav b{font-size:18px;padding:2px 14px 18px}
+nav button{border-radius:14px;margin-bottom:2px}
+main{padding:28px 30px 56px}
+h2{font-size:24px;margin-bottom:18px}
+h3{font-size:15px;color:var(--tx);margin:30px 0 10px}
+.hi{margin-bottom:22px}.hi .g{font-size:28px;font-weight:700;line-height:1.4}
+.nx{display:inline-block;margin-top:10px;padding:10px 16px;background:var(--as);border-radius:16px}
+.c,.pn{border:0;border-radius:20px;box-shadow:0 1px 3px rgba(70,55,40,.06),0 6px 20px rgba(70,55,40,.05)}
+.c{padding:18px}.pn{padding:18px}
+.c:nth-child(1){background:color-mix(in srgb,var(--ac) 11%,var(--cd))}
+.c:nth-child(2){background:color-mix(in srgb,var(--wn) 13%,var(--cd))}
+.c:nth-child(3){background:color-mix(in srgb,var(--er) 10%,var(--cd))}
+.c:nth-child(4){background:color-mix(in srgb,var(--ok) 11%,var(--cd))}
+.c:nth-child(2) .n{color:var(--wn)}.c:nth-child(3) .n{color:var(--er)}.c:nth-child(4) .n{color:var(--ok)}
+.row{border:0;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(70,55,40,.07)}
+input,textarea,select{border-radius:14px;padding:11px 14px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--as)}
+button{border-radius:999px;padding:8px 18px}
+.chip,.bg,.id{border-radius:999px}
+.sh{border-radius:24px 0 0 24px}
+.stk{border-radius:8px 8px 0 0}
+.pb{height:12px;border-radius:99px}.pb i{border-radius:99px}
+@media(max-width:760px){main{padding:16px}.hi .g{font-size:23px}nav{box-shadow:none}.sh{border-radius:0}}
+:root{--ok:var(--ac)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:var(--ac)}}
+:root[data-theme="dark"]{--ok:var(--ac)}
+nav .tg{margin:14px 8px 0;width:calc(100% - 16px);text-align:center;border:1px solid var(--bd);font-size:14px}
+@media(max-width:760px){nav .tg{margin:0 0 0 8px;width:auto;white-space:nowrap}}
+</style></head>
+<body>
+<div id="app"><nav id="nav"></nav><main id="main"></main></div>
+<div id="sheet" hidden></div><div id="msg" hidden></div>
+<script>
+const KEY="rd-v1";
+const S0={exp:[],paper:[],issue:[],ms:[],file:[],readme:{},log:[],git:{log:"",br:"",chg:""},wc:{repo:"",key:"",jp:"data/research-data.json",rp:"README.md",ep:"docs/experiments.md"}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(clone(S0),JSON.parse(r))}catch(e){}return clone(S0)}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const NAV=[["dash","ダッシュボード"],["exp","実験ログ"],["paper","論文"],["issue","課題・アイデア"],["file","ノート/PDF"],["readme","README"],["git","Git"],["sync","書き出し/読み込み"]];
+const SC={
+exp:{n:"実験",p:"EXP",f:[["title","タイトル","t"],["theme","研究テーマ","t"],["date","実験日","d"],["purpose","実験目的","a"],["equip","使用機器・センサ","t"],["cond","測定条件","a"],["param","パラメータ","a"],["path","データ保存場所","t"],["result","結果","a"],["disc","考察","a"],["next","次回の実験予定","a"],["links","関連ID(論文・課題など)","t"]]},
+paper:{n:"論文",p:"P",f:[["title","タイトル","t"],["authors","著者","t"],["year","発行年","t"],["doi","DOI・URL","t"],["theme","研究テーマ","t"],["purpose","研究目的","a"],["method","使用手法","a"],["result","得られた結果","a"],["rel","自分の研究との関連性","a"],["status","読了状況","s",["未読","読中","読了"]],["und","理解度(1〜5)","s",["","1","2","3","4","5"]],["links","関連ID(実験・課題など)","t"]]},
+issue:{n:"課題",p:"Q",f:[["title","課題・疑問","t"],["theme","研究テーマ","t"],["status","状態","s",["未着手","検討中","学習中","解決"]],["pri","優先度","s",["高","中","低"]],["note","背景・メモ","a"],["links","関連ID(論文・実験など)","t"]]},
+file:{n:"ノート/PDF",p:"F",f:[["title","ファイル名","t"],["path","保存場所(リポジトリ内パス)","t"],["date","日付","d"],["tags","タグ(カンマ区切り)","t"],["note","メモ","a"],["links","関連ID(論文・実験など)","t"]]}
+};
+const RS=[["bg","研究背景"],["aim","研究目的"],["rel","関連研究"],["th","理論・手法"],["env","実験環境"],["res","実験結果"],["dis","考察・今後の課題"]];
+let view="dash",q="",cm="w",pd="";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const IDRE=/EXP-\d{4}-\d{3}|[PQFM]-\d{3}/g;
+const chips=t=>(String(t||"").match(IDRE)||[]).map(i=>`<button class="chip" data-a="open" data-id="${i}">${i}</button>`).join("");
+const kindOf=id=>id.startsWith("EXP")?"exp":({P:"paper",Q:"issue",F:"file"})[id[0]];
+const twice=k=>{if(pd===k){pd="";return true}pd=k;return false};
+function toast(t){const m=$("#msg");m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,2600)}
+function log(k,id,a){S.log.push({t:Date.now(),k,id,a});if(S.log.length>2000)S.log.splice(0,S.log.length-2000)}
+function nid(k,dt){const pre=k==="exp"?`EXP-${(dt||today()).slice(0,4)}-`:SC[k].p+"-";let m=0;S[k].forEach(x=>{if(x.id.startsWith(pre))m=Math.max(m,+x.id.slice(pre.length)||0)});return pre+String(m+1).padStart(3,"0")}
+function refsOf(id){const r=[];["exp","paper","issue","file"].forEach(k=>S[k].forEach(x=>{if(x.id!==id&&(x.links||"").includes(id))r.push(x.id)}));return r}
+const commitsOf=id=>S.git.log.split("\n").filter(l=>l.includes(id)).length;
+
+function curTheme(){return document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+(function(){try{const t=localStorage.getItem("rd-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}})();
+function render(){
+  $("#nav").innerHTML="<b>研究ダッシュボード</b>"+NAV.map(([v,l])=>`<button data-a="nav" data-v="${v}" class="${v===view?"on":""}">${l}</button>`).join("")+`<button class="tg" data-a="theme">${curTheme()==="dark"?"ライトモードにする":"ダークモードにする"}</button>`;
+  const f={dash:dashV,readme:readmeV,git:gitV,sync:syncV}[view];
+  $("#main").innerHTML=f?f():listV(view);
+}
+
+/* ---------- ダッシュボード ---------- */
+function hello(){const d=new Date(),h=d.getHours(),g=h<11?"おはようございます":h<18?"こんにちは":"おつかれさまです",w="日月火水木金土"[d.getDay()],wk=Date.now()-7*864e5;const ne=S.log.filter(l=>l.k==="exp"&&l.a==="add"&&l.t>wk).length,np=S.paper.filter(p=>p.status==="読了"&&p.updated>wk).length;const nx=S.exp.filter(e=>e.next).sort((a,b)=>b.updated-a.updated)[0];const t=S.log.length?`この1週間で、実験を${ne}件記録し、論文を${np}本読み終えました。`:"まずは最初の実験か論文を、ひとつ登録してみましょう。";return `<div class="g">${g}。</div><div class="mu">${d.getMonth()+1}月${d.getDate()}日(${w})。${t}</div>`+(nx?`<div class="nx">前回のメモ: 次回は「${esc(nx.next.slice(0,50))}」 <button class="chip" data-a="open" data-id="${nx.id}">${nx.id}</button></div>`:"")}
+function chartV(){
+  const now=Date.now(),W=7*864e5,n=cm==="w"?8:6,b=Array.from({length:n},()=>({e:0,p:0,o:0}));
+  const nd=new Date();
+  S.log.forEach(l=>{
+    let i=cm==="w"?Math.floor((now-l.t)/W):(nd.getFullYear()*12+nd.getMonth())-(new Date(l.t).getFullYear()*12+new Date(l.t).getMonth());
+    if(i<0||i>=n)return;
+    b[i][l.k==="exp"?"e":l.k==="paper"?"p":"o"]++;
+  });
+  const mx=Math.max(1,...b.map(x=>x.e+x.p+x.o));
+  const cols=b.map((x,i)=>{const t=x.e+x.p+x.o,lb=cm==="w"?(i===0?"今週":i+"週前"):((nd.getMonth()-i+12)%12+1)+"月";
+    return `<div class="col">${t||""}<div class="stk" style="height:${t/mx*100}%"><i style="flex:${x.e};background:var(--ac)"></i><i style="flex:${x.p};background:var(--wn)"></i><i style="flex:${x.o};background:var(--mu)"></i></div>${lb}</div>`}).reverse().join("");
+  return `<div class="tb"><button data-a="cm" data-v="w" class="${cm==="w"?"on":""}">週間</button><button data-a="cm" data-v="m" class="${cm==="m"?"on":""}">月間</button></div>
+  <div class="ch">${cols}</div>
+  <div class="sm mu" style="margin-top:8px"><span style="color:var(--ac)">■</span> 実験　<span style="color:var(--wn)">■</span> 論文　<span style="color:var(--mu)">■</span> 課題・ファイル・MS</div>`;
+}
+function dashV(){
+  const E=S.exp,P=S.paper,Q=S.issue,M=S.ms,ym=today().slice(0,7);
+  const rd=P.filter(p=>p.status==="読了").length,op=Q.filter(x=>x.status!=="解決").length,md=M.filter(m=>m.done).length;
+  const cards=[["実験",E.length,`今月 ${E.filter(e=>(e.date||"").startsWith(ym)).length}件`],["論文 読了",`${rd}/${P.length}`,"読了 / 登録"],["未解決の課題",op,`全${Q.length}件`],["マイルストーン",`${md}/${M.length}`,"達成 / 全体"]]
+    .map(c=>`<div class="c"><div class="n">${c[1]}</div><div>${c[0]}</div><div class="sm mu">${c[2]}</div></div>`).join("");
+  const th={},g=t=>th[t||"(未設定)"]||(th[t||"(未設定)"]={e:0,p:0,pr:0,q:0,qs:0,m:0,md:0});
+  E.forEach(x=>g(x.theme).e++);
+  P.forEach(x=>{const o=g(x.theme);o.p++;if(x.status==="読了")o.pr++});
+  Q.forEach(x=>{const o=g(x.theme);o.q++;if(x.status==="解決")o.qs++});
+  M.forEach(x=>{const o=g(x.theme);o.m++;if(x.done)o.md++});
+  const ths=Object.keys(th).map(k=>{const o=th[k],t=o.p+o.q+o.m,pc=t?Math.round((o.pr+o.qs+o.md)/t*100):0;
+    return `<div style="margin-bottom:12px"><b>${esc(k)}</b> <span class="mu">${pc}%</span><div class="pb"><i style="width:${pc}%"></i></div><div class="sm mu">実験 ${o.e}件 / 論文 ${o.pr}/${o.p} / 課題 ${o.qs}/${o.q} / MS ${o.md}/${o.m}</div></div>`}).join("")||`<p class="mu">実験・論文・課題に研究テーマを入れると、テーマ別の進捗が表示されます。</p>`;
+  const msh=M.slice().sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:1).map(m=>`<div class="ms"><input type="checkbox" data-a="ms" data-id="${m.id}" ${m.done?"checked":""}><div style="flex:1"><span style="${m.done?"text-decoration:line-through;color:var(--mu)":""}">${esc(m.title)}</span><div class="sm ${m.due&&m.due<today()&&!m.done?"":"mu"}" style="${m.due&&m.due<today()&&!m.done?"color:var(--er)":""}">${esc(m.due||"期限なし")} ${esc(m.theme||"")}</div></div><button class="x" data-a="msd" data-id="${m.id}">${pd==="ms"+m.id?"削除する":"×"}</button></div>`).join("");
+  const po={"高":0,"中":1,"低":2};
+  const oi=Q.filter(x=>x.status!=="解決").sort((a,b)=>po[a.pri]-po[b.pri]).slice(0,6).map(x=>`<div class="ms" data-a="open" data-id="${x.id}" style="cursor:pointer"><span class="id">${x.id}</span><span style="flex:1">${esc(x.title)}</span><span class="bg ${x.pri==="高"?"er":""}">${x.pri}</span></div>`).join("")||`<p class="mu">未解決の課題はありません。</p>`;
+  const lg=S.log.slice(-8).reverse().map(l=>{const d=new Date(l.t);return `<div class="ms sm"><span class="mu">${d.getMonth()+1}/${d.getDate()}</span><span>${l.a==="add"?"追加":"更新"}</span>${chips(l.id)}</div>`}).join("")||`<p class="mu">活動履歴はまだありません。</p>`;
+  return `<h2>ダッシュボード</h2><div class="cards">${cards}</div>
+  <div class="two"><div><h3>活動の推移</h3><div class="pn">${chartV()}</div></div><div><h3>研究テーマごとの進捗</h3><div class="pn">${ths}</div></div></div>
+  <div class="two"><div><h3>マイルストーン</h3><div class="pn">${msh}<div class="bar" style="margin:12px 0 0;flex-wrap:wrap"><input id="mt" placeholder="マイルストーン名" style="flex:2;min-width:150px"><input id="md" type="date" style="flex:1;min-width:130px"><input id="mh" placeholder="テーマ" style="flex:1;min-width:100px"><button class="pri" data-a="msa">追加</button></div></div></div>
+  <div><h3>優先したい課題</h3><div class="pn">${oi}</div><h3>最近の活動</h3><div class="pn">${lg}</div></div></div>`;
+}
+
+/* ---------- 一覧 ---------- */
+function lst(k){
+  const s=S[k].filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.updated-a.updated);
+  if(!s.length)return `<p class="mu">${q?"該当するものがありません。":"まだ何もありません。気になったことを、ひとつ書き留めるところから始めましょう。"}</p>`;
+  return s.map(x=>{
+    let sub="",bd="";
+    if(k==="exp")sub=[x.date,x.theme,(x.purpose||"").slice(0,40)].filter(Boolean).join(" / ");
+    if(k==="paper"){sub=[x.authors,x.year,x.theme].filter(Boolean).join(" / ");bd=`<span class="bg ${x.status==="読了"?"ok":""}">${x.status||"未読"}${x.und?" 理解"+x.und:""}</span>`}
+    if(k==="issue"){sub=[x.theme,(x.note||"").slice(0,40)].filter(Boolean).join(" / ");bd=`<span class="bg ${x.status==="解決"?"ok":x.pri==="高"?"er":""}">${x.status} / ${x.pri}</span>`}
+    if(k==="file")sub=[x.date,x.path,x.tags].filter(Boolean).join(" / ");
+    return `<div class="row" data-a="edit" data-kind="${k}" data-id="${x.id}"><span class="id">${x.id}</span><div class="rm"><b>${esc(x.title||"(無題)")}</b><div class="sub">${esc(sub)}</div><div>${chips(x.links)}</div></div>${bd}</div>`}).join("");
+}
+function listV(k){
+  return `<h2>${NAV.find(n=>n[0]===k)[1]}</h2><div class="bar"><input id="q" placeholder="検索(タイトル・タグ・ID・本文)" value="${esc(q)}"><button class="pri" data-a="new" data-kind="${k}">＋ ${SC[k].n}を追加</button></div><div id="lst">${lst(k)}</div>`;
+}
+
+/* ---------- 編集シート ---------- */
+function openEd(k,id){
+  const it=id&&S[k].find(x=>x.id===id),d=it||{date:today()};
+  const h=SC[k].f.map(([key,lb,ty,op])=>{
+    const v=esc(d[key]);
+    const c=ty==="a"?`<textarea data-k="${key}" rows="3">${v}</textarea>`:ty==="s"?`<select data-k="${key}">${op.map(o=>`<option ${o===(d[key]==null?op[0]:d[key])?"selected":""}>${o}</option>`).join("")}</select>`:`<input data-k="${key}" type="${ty==="d"?"date":"text"}" value="${v}">`;
+    return `<label>${lb}${c}</label>`}).join("");
+  let rf="";
+  if(it){const r=refsOf(it.id),c=commitsOf(it.id);rf=`<h3>このIDを参照しているもの</h3>${chips(r.join(" "))||'<span class="mu sm">なし</span>'}${c?`<div class="sm mu" style="margin-top:6px">関連コミット ${c}件(Gitタブ)</div>`:""}`}
+  $("#sheet").innerHTML=`<div class="bd" data-a="close"></div><div class="sh"><div class="shh"><b>${it?it.id:SC[k].n+"を追加"}</b><button data-a="close">閉じる</button></div><div class="shb">${h}${rf}</div><div class="shf"><button class="pri" data-a="save" data-kind="${k}" data-id="${it?it.id:""}">保存</button>${it?`<button class="dg" data-a="del" data-kind="${k}" data-id="${it.id}">削除</button>`:""}</div></div>`;
+  $("#sheet").hidden=false;
+}
+function saveEd(k,id){
+  const o={};document.querySelectorAll("#sheet [data-k]").forEach(e=>o[e.dataset.k]=e.value);
+  if(id){Object.assign(S[k].find(x=>x.id===id),o,{updated:Date.now()});log(k,id,"edit")}
+  else{const n=nid(k,o.date);S[k].push(Object.assign({id:n,created:Date.now(),updated:Date.now()},o));log(k,n,"add")}
+  save();$("#sheet").hidden=true;render();toast("保存しました。おつかれさまです");
+}
+
+/* ---------- README ---------- */
+function readmeV(){
+  const R=S.readme;
+  return `<h2>README</h2><p class="mu sm">ここに書いた内容と、実験一覧・参考文献の表を合わせてREADME.mdとして書き出せます(書き出し/読み込みタブ)。</p>
+  <label>研究タイトル<input data-r="title" value="${esc(R.title)}"></label>`+RS.map(([k,l])=>`<label>${l}<textarea data-r="${k}" rows="4">${esc(R[k])}</textarea></label>`).join("");
+}
+
+/* ---------- Git ---------- */
+function gitOut(){
+  const G=S.git,L=s=>s.split("\n").map(l=>l.trim()).filter(Boolean);
+  const cs=L(G.log).map(l=>{const m=l.match(/^([0-9a-f]{7,40})\s+(?:(\d{4}-\d{2}-\d{2})\s+)?(.*)$/i);return m?{h:m[1].slice(0,7),d:m[2]||"",s:m[3]}:{h:"",d:"",s:l}});
+  const br=L(G.br).map(l=>{const c=l.startsWith("*");return `<span class="bg ${c?"ok":""}">${esc(l.replace(/^\*\s*/,""))}${c?"(現在)":""}</span>`}).join(" ");
+  const ch=L(G.chg).map(l=>{const m=l.match(/^([MADRU?]{1,2})\s+(.*)$/);return `<tr><td class="mono" style="width:40px;color:${m&&m[1][0]==="D"?"var(--er)":m&&m[1][0]==="A"?"var(--ok)":"var(--wn)"}">${m?m[1]:""}</td><td class="mono">${esc(m?m[2]:l)}</td></tr>`}).join("");
+  return `<h3>コミット履歴(${cs.length}件)</h3><div class="pn">${cs.length?`<table>${cs.map(c=>`<tr><td class="mono" style="width:70px">${c.h}</td><td class="sm mu" style="width:90px">${c.d}</td><td>${esc(c.s)}<div>${chips(c.s)}</div></td></tr>`).join("")}</table>`:'<span class="mu">上の欄に履歴を貼り付けてください。</span>'}</div>
+  <h3>ブランチ</h3><div class="pn">${br||'<span class="mu">未入力</span>'}</div>
+  <h3>変更ファイル</h3><div class="pn">${ch?`<table>${ch}</table>`:'<span class="mu">未入力</span>'}</div>`;
+}
+function gitV(){
+  const G=S.git;
+  return `<h2>Git</h2><p class="mu sm">Working Copyで確認した内容を貼り付けて表示します。コミットメッセージに実験ID(EXP-2026-001など)を入れると、各実験と結びつきます。</p>
+  <h3>コミットメッセージを作る</h3><div class="bar"><select id="cm"><option value="">実験を選択</option>${S.exp.map(e=>`<option value="${e.id}: ${esc(e.title||"")}">${e.id} ${esc(e.title||"")}</option>`).join("")}</select><input id="cmo" readonly placeholder="ここに表示。長押しでコピー"></div>
+  <div class="two"><label>コミット履歴(1行1件: ハッシュ 日付 メッセージ)<textarea data-g="log" rows="6" class="mono">${esc(G.log)}</textarea></label><div><label>ブランチ(1行1件、現在のブランチは先頭に*)<textarea data-g="br" rows="2" class="mono">${esc(G.br)}</textarea></label><label>変更ファイル(例: M data/exp1.csv)<textarea data-g="chg" rows="2" class="mono">${esc(G.chg)}</textarea></label></div></div>
+  <div id="gout">${gitOut()}</div>`;
+}
+
+/* ---------- 書き出し / 読み込み ---------- */
+const cl=s=>String(s||"").replace(/\|/g,"/").replace(/\n/g," ");
+function readmeMd(){
+  const R=S.readme;let o=`# ${R.title||"研究タイトル"}\n\n`;
+  RS.forEach(([k,l])=>o+=`## ${l}\n\n${R[k]||"(未記入)"}\n\n`);
+  if(S.exp.length)o+="## 実験一覧\n\n| ID | 日付 | タイトル | 結果 |\n|---|---|---|---|\n"+S.exp.slice().sort((a,b)=>a.id<b.id?-1:1).map(e=>`| ${e.id} | ${e.date||""} | ${cl(e.title)} | ${cl(e.result).slice(0,60)} |`).join("\n")+"\n\n";
+  if(S.paper.length)o+="## 参考文献\n\n"+S.paper.map(p=>`- ${p.id} ${p.authors||""} (${p.year||""}) ${p.title||""} ${p.doi||""}`).join("\n")+"\n";
+  return o;
+}
+function expMd(){
+  return "# 実験ログ\n\n"+S.exp.slice().sort((a,b)=>a.id<b.id?-1:1).map(e=>`## ${e.id} ${e.title||""}\n\n`+SC.exp.f.filter(f=>f[0]!=="title"&&e[f[0]]).map(f=>`- **${f[1]}**: ${String(e[f[0]]).replace(/\n/g,"\n  ")}`).join("\n")).join("\n\n")+"\n";
+}
+function exportText(f){if(f==="readme")return readmeMd();if(f==="exp")return expMd();const o=Object.assign({},S);delete o.wc;return JSON.stringify(o,null,1)}
+const enc=encodeURIComponent;
+function wcV(){const w=S.wc;const f=(k,l,t)=>`<label>${l}<input data-w="${k}" ${t?`type="${t}" `:""}value="${esc(w[k])}"></label>`;return `<h3>Working Copyに送る</h3><div class="pn"><p class="mu sm">Working Copyの設定でURLスキームを有効にし、URL callback keyを確認して入力してください。キーはこの端末にだけ保存され、書き出すデータには含まれません。</p><div class="two">${f("repo","リポジトリ名")}${f("key","URL callback key","password")}</div><div class="two">${f("jp","JSONの保存先")}${f("rp","READMEの保存先")}${f("ep","実験ログの保存先")}</div><div class="bar" style="flex-wrap:wrap"><button data-a="wc" data-c="open">Working Copyを開く</button><button data-a="wc" data-c="send" data-i="0">JSONを送る</button><button data-a="wc" data-c="send" data-i="1">READMEを送る</button><button data-a="wc" data-c="send" data-i="2">実験ログを送る</button></div><label>コミットメッセージ<input id="wm" placeholder="EXP-2026-001: 測定条件を変えて再実験"></label><button class="pri" data-a="wc" data-c="all">3つとも送って、コミット・プッシュ</button><p class="mu sm">「送る」ボタンはWorking Copyが開き、保存後にコミットするか確認されます。反応がないときは、下の書き出しからコピーして貼り付けてください。</p></div>`}
+function syncV(){
+  return `<h2>書き出し/読み込み</h2><p class="mu sm">データはこのブラウザに保存されます。区切りのよいところで書き出し、Working Copyのリポジトリ内のファイルに貼り付けてcommit・pushしてください。</p>
+  ${wcV()}<h3>書き出し</h3><div class="bar"><select id="fm"><option value="json">research-data.json(全データ)</option><option value="readme">README.md</option><option value="exp">experiments.md(実験ログ)</option></select><button class="pri" data-a="copy">コピー</button></div>
+  <textarea id="ex" rows="10" readonly class="mono">${esc(exportText("json"))}</textarea>
+  <h3>読み込み(現在のデータを置き換えます)</h3>
+  <label>research-data.jsonを選ぶ<input id="fi" type="file" accept=".json,application/json"></label>
+  <label>または内容を貼り付け<textarea id="im" rows="5" class="mono"></textarea></label>
+  <button class="dg" data-a="imp">${pd==="imp"?"もう一度タップして置き換える":"JSONを読み込む"}</button>`;
+}
+
+/* ---------- イベント ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a,d=b.dataset;
+  if(a==="nav"){view=d.v;q="";pd="";render()}
+  else if(a==="cm"){cm=d.v;render()}
+  else if(a==="new")openEd(d.kind);
+  else if(a==="edit")openEd(d.kind,d.id);
+  else if(a==="open"){const k=kindOf(d.id);if(k&&S[k].some(x=>x.id===d.id))openEd(k,d.id);else if(d.id[0]==="M"){$("#sheet").hidden=true;view="dash";render()}else toast(d.id+" は登録されていません")}
+  else if(a==="close")$("#sheet").hidden=true;
+  else if(a==="save")saveEd(d.kind,d.id);
+  else if(a==="del"){if(twice("del"+d.id)){S[d.kind]=S[d.kind].filter(x=>x.id!==d.id);save();$("#sheet").hidden=true;render();toast("削除しました")}else b.textContent="もう一度タップで削除"}
+  else if(a==="msa"){const t=$("#mt").value.trim();if(!t){toast("マイルストーン名を入力してください");return}S.ms.push({id:"M-"+String((S.ms.reduce((m,x)=>Math.max(m,+x.id.slice(2)||0),0)+1)).padStart(3,"0"),title:t,due:$("#md").value,theme:$("#mh").value.trim(),done:false,created:Date.now(),updated:Date.now()});log("ms",S.ms[S.ms.length-1].id,"add");save();render()}
+  else if(a==="ms"){const m=S.ms.find(x=>x.id===d.id);m.done=b.checked;m.updated=Date.now();if(m.done)log("ms",m.id,"edit");save();render()}
+  else if(a==="msd"){if(twice("ms"+d.id)){S.ms=S.ms.filter(x=>x.id!==d.id);save()}render()}
+  else if(a==="theme"){const t=curTheme()==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("rd-theme",t)}catch(x){}render()}
+  else if(a==="wc"){const w=S.wc;if(!w.repo){toast("先にリポジトリ名を入力してください");return}if(d.c!=="open"&&!w.key){toast("URL callback keyを入力してください");return}const m=$("#wm")?$("#wm").value:"",fl=[[w.jp,exportText("json")],[w.rp,readmeMd()],[w.ep,expMd()]];let u;if(d.c==="open")u="working-copy://open?repo="+enc(w.repo);else if(d.c==="send"){const x=fl[+d.i];u=`working-copy://x-callback-url/write/?key=${enc(w.key)}&repo=${enc(w.repo)}&path=${enc(x[0])}&text=${enc(x[1])}&askcommit=1`}else u=`working-copy://x-callback-url/chain?key=${enc(w.key)}&repo=${enc(w.repo)}`+fl.map(x=>`&command=write&path=${enc(x[0])}&text=${enc(x[1])}`).join("")+`&command=commit&message=${enc(m||"update research data")}&limit=999&command=push`;const l=document.createElement("a");l.href=u;l.target="_blank";l.rel="noopener";document.body.appendChild(l);l.click();l.remove()}
+  else if(a==="copy"){const t=$("#ex");t.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}try{navigator.clipboard.writeText(t.value).then(()=>toast("コピーしました"),()=>{})}catch(x){}if(ok)toast("コピーしました")}
+  else if(a==="imp"){
+    if(!twice("imp")){render();return}
+    try{const o=JSON.parse($("#im").value);if(!Array.isArray(o.exp)||!Array.isArray(o.paper))throw 0;S=Object.assign(clone(S0),o,{wc:S.wc});save();toast("読み込みました");render()}
+    catch(x){pd="";render();toast("読み込めません。research-data.jsonの内容か確認してください")}
+  }
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="q"){q=t.value;$("#lst").innerHTML=lst(view)}
+  else if(t.dataset.w){S.wc[t.dataset.w]=t.value.trim();save()}
+  else if(t.dataset.r){S.readme[t.dataset.r]=t.value;save()}
+  else if(t.dataset.g){S.git[t.dataset.g]=t.value;save();$("#gout").innerHTML=gitOut()}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="fm")$("#ex").value=exportText(t.value);
+  else if(t.id==="cm")$("#cmo").value=t.value;
+  else if(t.id==="fi"&&t.files[0]){const r=new FileReader();r.onload=()=>{$("#im").value=r.result;toast("ファイルを読み込みました。下のボタンで置き換えます")};r.readAsText(t.files[0])}
+});
+render();
+</script></body></html>
